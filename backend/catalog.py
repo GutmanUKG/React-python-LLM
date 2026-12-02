@@ -38,6 +38,44 @@ def find_product(article: str) -> dict | None:
             product[field] = row[field]
     return product
 
+#Поиск
+def search_products(query: str, limit:int = 20, offset: int = 0) -> dict:
+    pattern = f"%{query.strip().upper()}%"
+    with closing(sqlite3.connect(DB_PATH)) as connection:
+        connection.row_factory = sqlite3.Row
+        where = """WHERE name LIKE ? OR brand LIKE ? OR vendor_article LIKE ? OR section LIKE ?  """
+        params = (pattern, pattern, pattern, pattern)
+        total = connection.execute (
+            f"SELECT COUNT(*) FROM products {where}", params
+        ).fetchone()[0]
+        rows = connection.execute(
+            f""" 
+            SELECT article, name, price_minor, stock, currency, brand, section FROM products 
+            {where}
+            ORDER BY name
+            LIMIT ? OFFSET ?
+            """,
+            (*params, limit, offset),
+        ).fetchall()
+        items = [
+            {
+                "article" : row['article'],
+                "name": row['name'],
+                "price": row['price_minor'] / 100,
+                "stock": row['stock'],
+                "currency": row['currency'],
+                "brand": row['brand'],
+                "section": row['section'],
+
+            }
+            for row in rows
+        ]
+        return {
+            "items": items,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
 def main():
     article = input ("Enter the article code (e.g., FAN-120): ").strip().upper()
     product = find_product(article)

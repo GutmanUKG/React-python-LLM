@@ -1,8 +1,8 @@
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException,Query
 from pydantic import BaseModel, Field
 
-from catalog import find_product
+from catalog import find_product, search_products
 from llm import answer_question, extract_quantity
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,7 +22,14 @@ class AskRequest(BaseModel):
     question: str
     quantity: int | None = Field(default=None, gt=0)
 
-
+@app.get("/products")
+def list_products(
+    q:str = Query("", max_length=100), 
+    limit:int = Query(20, ge=1, le=100),
+    offset:int = Query(0, ge=0)
+    ):
+    return search_products(q, limit, offset)
+   
 @app.get("/products/{article}")
 def get_product(article: str):
     product = find_product(article)
