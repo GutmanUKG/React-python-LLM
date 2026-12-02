@@ -1,7 +1,7 @@
-from sqlalchemy import String, Text,BigInteger
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import  BigInteger, DateTime, ForeignKey, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db import Base
-
+from datetime import datetime
 class Product(Base):
     __tablename__ = "products"
 
@@ -24,3 +24,20 @@ class Product(Base):
     short_description: Mapped[str | None] = mapped_column(Text)
     warranty: Mapped[str | None] = mapped_column(String(50))
     xml_id: Mapped[str | None] = mapped_column(String(100))
+    movements: Mapped[list["StockMovement"]] = relationship(back_populates="product")
+
+class StockMovement(Base):
+    __tablename__ = "stock_movements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), index=True
+    )
+    type: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[int]
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    product: Mapped["Product"] = relationship(back_populates="movements")

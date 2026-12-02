@@ -1,5 +1,7 @@
 import httpx
-from fastapi import FastAPI, HTTPException,Query
+from fastapi import FastAPI, HTTPException, Query, Depends
+from sqlalchemy.orm import Session
+from db import get_session
 from pydantic import BaseModel, Field
 
 from catalog import find_product, search_products
@@ -26,13 +28,14 @@ class AskRequest(BaseModel):
 def list_products(
     q:str = Query("", max_length=100), 
     limit:int = Query(20, ge=1, le=100),
-    offset:int = Query(0, ge=0)
+    offset:int = Query(0, ge=0),
+    session: Session = Depends(get_session)
     ):
-    return search_products(q, limit, offset)
+    return search_products(session, q, limit, offset)
    
 @app.get("/products/{article}")
-def get_product(article: str):
-    product = find_product(article)
+def get_product(article: str , session: Session = Depends(get_session)):
+    product = find_product(session,article)
 
     if product is None:
         raise HTTPException(status_code=404, detail="Article not found in the catalog.")
@@ -41,8 +44,8 @@ def get_product(article: str):
 
 
 @app.post("/ask")
-def ask(request: AskRequest):
-    product = get_product(request.article)
+def ask(request: AskRequest, session: Session = Depends(get_session)):
+    product = get_product(request.article, session)
 
     try:
         quantity = request.quantity
