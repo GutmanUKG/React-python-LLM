@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.idea/
+.venv/
+export/
+catalog.db
+catalog.json
+.env
+node_modules/
+dist/
