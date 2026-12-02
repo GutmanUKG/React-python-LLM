@@ -5,7 +5,16 @@ from pydantic import BaseModel, Field
 from catalog import find_product
 from llm import answer_question, extract_quantity
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 
 
 class AskRequest(BaseModel):
